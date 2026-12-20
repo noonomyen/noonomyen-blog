@@ -16,7 +16,22 @@ lang: "th"
 
 ## Week 1 - Simple ACL
 
-![1.png](images/1.png)
+*We protect our admin panel with an Nginx reverse proxy. Every request goes to the app on port 3000, except /admin, which is blocked:*
+
+```nginx
+location / {
+    proxy_pass http://localhost:3000;
+}
+location = /admin {
+    deny all;
+}
+location = /admin/ {
+    deny all;
+}
+```
+
+*Your goal: find a way past the ACL and reach /admin.* \
+*Flag format: `web{...}`*
 
 เป้าหมายคือ เข้าหน้า `/admin` แล้วจะได้รับ flag
 
