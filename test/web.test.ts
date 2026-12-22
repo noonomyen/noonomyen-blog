@@ -5,6 +5,7 @@ describe("Core Web Routes", () => {
 	const coreRoutes = [
 		{ path: "/", expected: 200 },
 		{ path: "/archive", expected: 200 },
+		{ path: "/search", expected: 200 },
 		{ path: "/404", expected: 404 },
 		{ path: "/robots.txt", expected: 200 },
 		{ path: "/rss.xml", expected: 200 },

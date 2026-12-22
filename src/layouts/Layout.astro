@@ -293,7 +293,6 @@ function setClickOutsideToClose(panel: string, ignores: string[]) {
 }
 setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"])
 setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"])
-setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"])
 
 
 function loadTheme() {
@@ -582,5 +581,176 @@ if (window.swup) {
 	setup()
 } else {
 	document.addEventListener("swup:enable", setup)
+}
+</script>
+
+<script>
+const MAX_SEARCH_HIGHLIGHTS = 200
+const MAX_SEARCH_HIGHLIGHT_QUERY_LENGTH = 200
+const MAX_SEARCH_HIGHLIGHT_TERMS = 8
+const SEARCH_HIGHLIGHT_DURATION_MS = 3000
+
+let searchHighlightCleanupTimer: ReturnType<typeof setTimeout> | undefined
+
+function escapeSearchPattern(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+function clearSearchHighlights(container: Element): void {
+	container.querySelectorAll("mark.search-jump-highlight").forEach((mark) => {
+		const parent = mark.parentNode
+		if (!parent) return
+		parent.replaceChild(document.createTextNode(mark.textContent ?? ""), mark)
+		parent.normalize()
+	})
+}
+
+function cancelSearchHighlightCleanup(): void {
+	if (searchHighlightCleanupTimer !== undefined) {
+		clearTimeout(searchHighlightCleanupTimer)
+		searchHighlightCleanupTimer = undefined
+	}
+}
+
+function removeHighlightQueryParam(): void {
+	const currentUrl = new URL(window.location.href)
+	if (!currentUrl.searchParams.has("highlight")) return
+	currentUrl.searchParams.delete("highlight")
+	const nextUrl = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`
+	const currentState =
+		window.history.state && typeof window.history.state === "object"
+			? window.history.state
+			: {}
+	window.history.replaceState(
+		{
+			...currentState,
+			url: nextUrl,
+			random: Math.random(),
+			source: "swup",
+		},
+		"",
+		nextUrl,
+	)
+}
+
+function highlightSearchTerms(): void {
+	cancelSearchHighlightCleanup()
+
+	const container = document.querySelector("[data-search-body]")
+	if (!container) return
+
+	clearSearchHighlights(container)
+
+	const rawQuery = new URLSearchParams(window.location.search)
+		.get("highlight")
+		?.trim()
+	if (!rawQuery) return
+
+	const query = rawQuery
+		.slice(0, MAX_SEARCH_HIGHLIGHT_QUERY_LENGTH)
+		.normalize("NFKC")
+		.replace(/\p{Cc}/gu, " ")
+		.toLowerCase()
+
+	const terms = [
+		...new Set(query.split(/\s+/).filter(Boolean)),
+	]
+		.slice(0, MAX_SEARCH_HIGHLIGHT_TERMS)
+		.sort((a, b) => [...b].length - [...a].length)
+	if (terms.length === 0) {
+		removeHighlightQueryParam()
+		return
+	}
+
+	const pattern = new RegExp(terms.map(escapeSearchPattern).join("|"), "giu")
+	const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+	const textNodes: Text[] = []
+	let currentNode: Node | null = walker.nextNode()
+	while (currentNode) {
+		const parent = currentNode.parentElement
+		if (
+			parent &&
+			!parent.closest(
+				"script, style, .katex, .katex-display, .anchor-icon, .copy-btn, [data-search-ignore], mark.search-jump-highlight",
+			) &&
+			currentNode.nodeValue?.trim()
+		) {
+			textNodes.push(currentNode as Text)
+		}
+		currentNode = walker.nextNode()
+	}
+
+	let firstMark: HTMLElement | null = null
+	let highlighted = 0
+
+	for (const textNode of textNodes) {
+		if (highlighted >= MAX_SEARCH_HIGHLIGHTS) break
+		const text = textNode.nodeValue ?? ""
+		const fragment = document.createDocumentFragment()
+		let lastIndex = 0
+		let matched = false
+		pattern.lastIndex = 0
+
+		let match = pattern.exec(text)
+		while (match && highlighted < MAX_SEARCH_HIGHLIGHTS) {
+			if (match[0].length === 0) {
+				pattern.lastIndex += 1
+				match = pattern.exec(text)
+				continue
+			}
+			matched = true
+			if (match.index > lastIndex) {
+				fragment.appendChild(document.createTextNode(text.slice(lastIndex, match.index)))
+			}
+			const mark = document.createElement("mark")
+			mark.className = "search-jump-highlight"
+			mark.setAttribute("data-search-jump", "")
+			mark.textContent = match[0]
+			fragment.appendChild(mark)
+			if (!firstMark) firstMark = mark
+			lastIndex = match.index + match[0].length
+			highlighted += 1
+			match = pattern.exec(text)
+		}
+
+		if (matched) {
+			if (lastIndex < text.length) {
+				fragment.appendChild(document.createTextNode(text.slice(lastIndex)))
+			}
+			textNode.replaceWith(fragment)
+		}
+	}
+
+	if (firstMark) {
+		const target = firstMark
+		requestAnimationFrame(() => {
+			if (target.isConnected) {
+				target.scrollIntoView({ behavior: "smooth", block: "center" })
+			}
+		})
+	}
+
+	searchHighlightCleanupTimer = setTimeout(() => {
+		searchHighlightCleanupTimer = undefined
+		if (!container.isConnected) return
+		clearSearchHighlights(container)
+		removeHighlightQueryParam()
+	}, SEARCH_HIGHLIGHT_DURATION_MS)
+}
+
+const setupSearchHighlight = () => {
+	highlightSearchTerms()
+	window.swup.hooks.on("page:view", highlightSearchTerms)
+	window.swup.hooks.on("visit:start", cancelSearchHighlightCleanup)
+	window.swup.hooks.on("content:replace", cancelSearchHighlightCleanup, {
+		before: true,
+	})
+}
+
+if (window.swup?.hooks) {
+	setupSearchHighlight()
+} else {
+	highlightSearchTerms()
+	document.addEventListener("swup:enable", setupSearchHighlight)
 }
 </script>

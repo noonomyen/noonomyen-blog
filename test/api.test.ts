@@ -21,3 +21,20 @@ test("unknown endpoint returns 404", async () => {
 	expect(response.status).toBe(404);
 	await response.text();
 });
+
+for (const path of [
+	"/search.db",
+	"/system/search.db",
+	"/dist/system/search.db",
+	"/%2e%2e/system/search.db",
+	"/..%2fsystem/search.db",
+	"/posts/%2e%2e/%2e%2e/system/search.db",
+	"/system/",
+]) {
+	test(`search index is not exposed at ${path}`, async () => {
+		const response = await app.handle(new Request(`http://localhost${path}`));
+		expect(response.status).toBe(404);
+		const body = await response.text();
+		expect(body).not.toContain("SQLite format 3");
+	});
+}

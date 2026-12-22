@@ -27,8 +27,8 @@ export const app = new Elysia()
 	.use(apiPlugin)
 	// Static assets and content pages
 	.use(staticAssetsPlugin)
-	// 404 handler (Served internally from system folder)
-	.onError(({ code, set }) => {
+	// 404 and generic error handler
+	.onError(({ code, error, set }) => {
 		if (code === "NOT_FOUND") {
 			set.status = 404;
 			set.headers["Cache-Control"] = "public, max-age=0, must-revalidate";
@@ -39,6 +39,10 @@ export const app = new Elysia()
 			}
 			return new Response("404 Not Found", { status: 404 });
 		}
+		console.error("Unhandled server error:", error);
+		set.status = 500;
+		set.headers["Cache-Control"] = "no-store";
+		return { error: "Internal server error" };
 	});
 
 export type App = typeof app;

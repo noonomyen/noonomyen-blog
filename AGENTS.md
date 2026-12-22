@@ -52,7 +52,7 @@ Owner verification is NOT required for read-only analysis or legitimate referenc
 - **Runtime & Package Manager**: Bun (`bun`, `bunx --bun`)
 - **Frontend / SSG**: Astro 7 (`output: "static"`, `trailingSlash: "never"`), Svelte 5, Tailwind CSS 3, `@swup/astro`, `astro-expressive-code`, `@astrojs/rss`, `@astrojs/sitemap`
 - **Markdown Pipeline**: Remark (`remark-math`, `remark-directive`, `remark-github-admonitions-to-directives`, `remark-sectionize`, custom excerpt/reading-time/directive plugins) and Rehype (`rehype-katex`, `rehype-slug`, `rehype-components`, `rehype-autolink-headings`)
-- **Search**: Pagefind (`pagefind --site dist/content-static`)
+- **Search**: Backend Elysia API (`GET /api/search`) backed by a build-time SQLite FTS5 trigram index at `dist/system/search.db`
 - **Backend / Static Server**: Elysia (`@elysiajs/static`, bundled via `bun build --target=bun`)
 - **Quality & CI/CD**: TypeScript 5.9, Biome, Bun Test, Docker (`oven/bun:1.3.14-alpine`), GitHub Actions
 
@@ -94,7 +94,7 @@ Owner verification is NOT required for read-only analysis or legitimate referenc
   1. `NODE_ENV=production bunx --bun astro build`
   2. `bun run scripts/rearrange-dist.ts` - splits `dist/` into `dist/system/` (`404.html`), `dist/astro-static/_astro/`, and `dist/content-static/`
   3. `bun run scripts/purge-astro-pngs.ts` - removes `.png` files from `dist/astro-static/_astro/`
-  4. `pagefind --site dist/content-static` - builds static search index (configured via `pagefind.yml`)
+  4. `bun run scripts/build-search-index.ts` - extracts post HTML metadata/content and builds the SQLite FTS5 search DB at `dist/system/search.db` (never served statically)
   5. `bun build --production --target=bun ./src/server/index.ts --outfile ./dist/server.js` - bundles the Elysia server
 - Run built server locally: `bun run start`
   - Serves `/api/health`, `/api/version`, redirect rules from `src/redirects.txt`, `/_astro` (`immutable`), static HTML from `dist/content-static/`, and `404.html` from `dist/system/`.

@@ -26,8 +26,9 @@
     .float-panel-closed {
         @apply -translate-y-1 opacity-0 pointer-events-none
     }
-    .search-panel mark {
-        @apply bg-transparent text-[var(--primary)]
+    .search-highlight mark,
+    .search-jump-highlight {
+        @apply bg-[var(--primary-fade)] text-[var(--primary)] rounded px-0.5
     }
 
     .btn-card {

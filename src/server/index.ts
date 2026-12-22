@@ -1,4 +1,5 @@
 import { app } from "./app";
+import { closeSearchService } from "./search";
 
 const DEFAULT_PORT = process.env.NODE_ENV === "production" ? "80" : "4321";
 const PORT = Number.parseInt(process.env.PORT ?? DEFAULT_PORT, 10);
@@ -12,10 +13,18 @@ app.listen(PORT, () => {
 // Handle signals for prompt and graceful shutdown
 const handleShutdown = () => {
 	console.log("\nShutdown signal received. Stopping server...");
-	app.stop().then(() => {
-		console.log("Server stopped successfully.");
-		process.exit(0);
-	});
+	app
+		.stop()
+		.then(() => {
+			closeSearchService();
+			console.log("Server stopped successfully.");
+			process.exit(0);
+		})
+		.catch((error) => {
+			closeSearchService();
+			console.error("Failed to stop server cleanly:", error);
+			process.exit(1);
+		});
 };
 
 process.on("SIGINT", handleShutdown);
