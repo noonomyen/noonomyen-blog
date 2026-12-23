@@ -49,7 +49,7 @@
     "astro": "^7.5.2",
     "astro-expressive-code": "^0.44.4",
     "astro-icon": "^1.2.0",
-    "elysia": "^1.4.33",
+    "elysia": "^1.4.34",
     "hastscript": "^9.0.3",
     "katex": "^0.19.1",
     "markdown-it": "^15.1.1",
