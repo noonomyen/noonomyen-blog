@@ -8,5 +8,5 @@ This project is based on Fuwari by saicaca and includes code licensed under the 
 
 All original blog posts, articles, images, and written content are:
 
-Copyright © 2026 Noonomyen.
+Copyright © 2025-2027 Noonomyen.
 All rights reserved.
